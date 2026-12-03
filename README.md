@@ -6,8 +6,8 @@
 
 **Leitor e visualizador desktop profissional de documentos Markdown para Windows 11.**
 
-![Versão](https://img.shields.io/badge/versão-1.1.8-4F46E5?style=flat-square)
-[![Download v1.1.8](https://img.shields.io/badge/download-Folix--Setup--1.1.8.exe-4F46E5?style=flat-square&logo=windows)](https://github.com/angelotho/Folix/releases/download/v1.1.8/Folix-Setup-1.1.8.exe)
+![Versão](https://img.shields.io/badge/versão-1.1.9-4F46E5?style=flat-square)
+[![Download v1.1.9](https://img.shields.io/badge/download-Folix--Setup--1.1.9.exe-4F46E5?style=flat-square&logo=windows)](https://github.com/angelotho/Folix/releases/download/v1.1.9/Folix-Setup-1.1.9.exe)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2011%20x64-0EA5E9?style=flat-square)
 ![Offline](https://img.shields.io/badge/modo-100%25%20Offline-10B981?style=flat-square)
 ![Stack](https://img.shields.io/badge/stack-Electron%20%2B%20React%20%2B%20TypeScript-6366F1?style=flat-square)
@@ -26,8 +26,8 @@ Em vez de exibir sintaxe bruta, o Folix interpreta o arquivo e entrega uma exper
 
 ## Download (Instalador Windows)
 
-- **Download direto (v1.1.8 — x64)**: [Folix-Setup-1.1.8.exe](https://github.com/angelotho/Folix/releases/download/v1.1.8/Folix-Setup-1.1.8.exe)
-- **Página da Release**: [Folix v1.1.8](https://github.com/angelotho/Folix/releases/tag/v1.1.8)
+- **Download direto (v1.1.9 — x64)**: [Folix-Setup-1.1.9.exe](https://github.com/angelotho/Folix/releases/download/v1.1.9/Folix-Setup-1.1.9.exe)
+- **Página da Release**: [Folix v1.1.9](https://github.com/angelotho/Folix/releases/tag/v1.1.9)
 
 ---
 
@@ -125,7 +125,7 @@ Folix/
 - **Windows 10/11 (x64)**
 - **Node.js 20+** e **npm**
 
-> Usuários finais não precisam de Node.js ou ferramentas de programação: basta executar o instalador gerado (`Folix-Setup-1.1.8.exe`).
+> Usuários finais não precisam de Node.js ou ferramentas de programação: basta executar o instalador gerado (`Folix-Setup-1.1.9.exe`).
 
 ### Comandos
 
@@ -143,6 +143,9 @@ npm.cmd run dist
 ---
 
 ## Notas da Versão
+
+### v1.1.9
+- Ao abrir o instalador com o Folix já instalado, ele pergunta se você quer apenas atualizar. Confirmando, a nova versão é instalada direto, sem passar pelas telas do assistente: a pasta, os atalhos e suas configurações são mantidos e o Folix abre sozinho ao terminar.
 
 ### v1.1.8
 - Itens de checklist (`- [ ]` / `- [x]`) com textos longos, negritos e links não se espalham mais em colunas no modo Leitura: o texto quebra linha normalmente e se adapta a qualquer tamanho de janela, resolução ou escala do Windows.
