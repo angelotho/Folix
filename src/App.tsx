@@ -986,6 +986,15 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [showSplash, settings.checkUpdates]);
 
+  // Corretor ortográfico: mantém a sessão do Electron em sintonia com a preferência
+  useEffect(() => {
+    void window.folixAPI?.spellcheck?.setEnabled(settings.spellcheck);
+  }, [settings.spellcheck]);
+
+  const handleToggleSpellcheck = useCallback(() => {
+    updateSettings({ spellcheck: !settings.spellcheck });
+  }, [settings.spellcheck, updateSettings]);
+
   const isUpdateNoticeVisible =
     updateStatus !== null && updateDismissedState !== updateStatus.state;
 
@@ -1586,6 +1595,8 @@ export default function App() {
                     pageWidth={settings.pageWidth}
                     isSplitView={editorLayout === 'split'}
                     isSaving={isSaving}
+                    spellcheck={settings.spellcheck}
+                    onToggleSpellcheck={handleToggleSpellcheck}
                     editorStatesMap={editorStatesRef.current}
                     onChangeContent={handleChangeTabContent}
                     onSaveFile={handleSaveActiveFile}

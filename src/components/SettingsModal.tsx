@@ -1,12 +1,16 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
+  BookA,
   Check,
+  ChevronDown,
+  PenLine,
   Monitor,
   Moon,
   Palette,
   RotateCcw,
   SlidersHorizontal,
   Sun,
+  Trash2,
   X,
 } from 'lucide-react';
 import type {
@@ -400,6 +404,54 @@ export function SettingsModal({
               </button>
             </div>
           </section>
+
+          <div className="h-px bg-folix-border-subtle" aria-hidden="true" />
+
+          {/* Editing Preferences Section */}
+          <section aria-labelledby="folix-editing-section">
+            <div className="mb-3 flex items-center gap-2">
+              <PenLine size={14} className="text-folix-accent" />
+              <h3
+                id="folix-editing-section"
+                className="text-[13.5px] font-semibold text-folix-text"
+              >
+                Edição
+              </h3>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-folix-border bg-folix-surface-elevated px-4 py-3">
+              <div>
+                <p className="text-[12.5px] font-medium text-folix-text">
+                  Verificar ortografia (português do Brasil)
+                </p>
+                <p className="text-[11.5px] text-folix-text-muted">
+                  Sublinha palavras erradas no editor. Clique com o botão direito ou use Ctrl + . para ver sugestões. Funciona offline.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.spellcheck}
+                onClick={() => onUpdate({ spellcheck: !settings.spellcheck })}
+                className={cn(
+                  'relative ml-4 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors',
+                  settings.spellcheck
+                    ? 'border-folix-accent bg-folix-accent'
+                    : 'border-folix-border bg-folix-bg'
+                )}
+                aria-label="Verificar ortografia (português do Brasil)"
+              >
+                <span
+                  className={cn(
+                    'inline-block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform',
+                    settings.spellcheck ? 'translate-x-4' : 'translate-x-0.5'
+                  )}
+                />
+              </button>
+            </div>
+
+            <PersonalDictionary isOpen={isOpen} />
+          </section>
         </div>
 
         {/* Footer */}
@@ -426,3 +478,116 @@ export function SettingsModal({
   );
 }
 
+
+function PersonalDictionary({ isOpen }: { isOpen: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  const [words, setWords] = useState<string[] | null>(null);
+  const [pendingWord, setPendingWord] = useState<string | null>(null);
+
+  const loadWords = useCallback(() => {
+    const api = window.folixAPI?.spellcheck;
+    if (!api) {
+      setWords([]);
+      return;
+    }
+    void api
+      .listWords()
+      .then(setWords)
+      .catch(() => setWords([]));
+  }, []);
+
+  // Atualiza a contagem sempre que o modal abre
+  useEffect(() => {
+    if (isOpen) loadWords();
+    else setExpanded(false);
+  }, [isOpen, loadWords]);
+
+  const removeWord = async (word: string) => {
+    const api = window.folixAPI?.spellcheck;
+    if (!api) return;
+    setPendingWord(word);
+    try {
+      await api.removeWord(word);
+    } finally {
+      setPendingWord(null);
+      loadWords();
+    }
+  };
+
+  const count = words?.length ?? 0;
+  const countLabel =
+    words === null
+      ? 'Carregando…'
+      : count === 0
+        ? 'Nenhuma palavra adicionada'
+        : count === 1
+          ? '1 palavra adicionada'
+          : `${count.toLocaleString('pt-BR')} palavras adicionadas`;
+
+  return (
+    <div className="mt-3 rounded-xl border border-folix-border bg-folix-surface-elevated">
+      <button
+        type="button"
+        onClick={() => setExpanded((value) => !value)}
+        aria-expanded={expanded}
+        aria-controls="folix-personal-dictionary"
+        className="flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left transition-colors hover:bg-[var(--folix-surface-hover)]"
+      >
+        <span className="flex items-center gap-2.5">
+          <BookA size={14} className="shrink-0 text-folix-text-secondary" />
+          <span>
+            <span className="block text-[12.5px] font-medium text-folix-text">
+              Dicionário pessoal
+            </span>
+            <span className="block text-[11.5px] tabular-nums text-folix-text-muted">
+              {countLabel}
+            </span>
+          </span>
+        </span>
+        <ChevronDown
+          size={14}
+          className={cn(
+            'shrink-0 text-folix-text-muted transition-transform duration-200 motion-reduce:transition-none',
+            expanded && 'rotate-180'
+          )}
+        />
+      </button>
+
+      {expanded && (
+        <div
+          id="folix-personal-dictionary"
+          className="border-t border-folix-border-subtle px-2 py-2"
+        >
+          {count === 0 ? (
+            <p className="px-2 py-1.5 text-[12px] text-folix-text-muted">
+              Nenhuma palavra adicionada.
+            </p>
+          ) : (
+            <ul className="max-h-[248px] overflow-y-auto">
+              {words?.map((word) => (
+                <li
+                  key={word}
+                  className="group flex items-center justify-between gap-2 rounded-lg px-2 py-1 hover:bg-[var(--folix-surface-hover)]"
+                >
+                  <span className="min-w-0 truncate text-[12.5px] text-folix-text" title={word}>
+                    {word}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void removeWord(word)}
+                    disabled={pendingWord === word}
+                    aria-label={`Remover ${word} do dicionário`}
+                    title="Remover do dicionário"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-folix-text-muted opacity-60 transition-[opacity,color,background-color] hover:bg-red-500/10 hover:text-red-600 hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-30 dark:hover:text-red-400"
+                  >
+                    <Trash2 size={12.5} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

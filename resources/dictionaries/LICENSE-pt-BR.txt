@@ -1,0 +1,17 @@
+Dicionário ortográfico pt-BR (pt-BR.bdic)
+=========================================
+
+Origem: Chromium hunspell_dictionaries
+  https://chromium.googlesource.com/chromium/deps/hunspell_dictionaries
+  arquivo pt-BR-3-1.bdic (formato binário BDIC do Chromium), gerado a partir de
+  pt_BR.dic / pt_BR.aff.
+
+Base: VERO – Verificador Ortográfico do BrOffice/LibreOffice
+  Copyright (C) 2006 - 2010 por Raimundo Santos Moura <raimundomoura@openoffice.org>
+  Colaboradores: http://www.openoffice.org.br/?q=creditos
+
+Licença: GNU Lesser General Public License (LGPL), versão 2.1.
+  https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+
+O arquivo é distribuído sem modificações junto do Folix e usado apenas pelo
+corretor ortográfico embutido do Electron/Chromium. O Folix em si é MIT.

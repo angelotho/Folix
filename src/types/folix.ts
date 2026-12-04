@@ -23,6 +23,18 @@ export interface ReaderSettings {
   sidebarOpen: boolean;
   /** Verifica no GitHub, ao iniciar, se há uma versão nova do Folix. */
   checkUpdates: boolean;
+  /** Corretor ortográfico (pt-BR) no editor. */
+  spellcheck: boolean;
+}
+
+/** Dados do menu de contexto enviados pelo processo principal. */
+export interface SpellcheckContextMenuPayload {
+  x: number;
+  y: number;
+  /** Palavra errada sob o clique (vazia quando não há erro). */
+  misspelledWord: string;
+  suggestions: string[];
+  hasSelection: boolean;
 }
 
 export type UpdateStatus =

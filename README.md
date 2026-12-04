@@ -6,8 +6,8 @@
 
 **Leitor e visualizador desktop profissional de documentos Markdown para Windows 11.**
 
-![Versão](https://img.shields.io/badge/versão-1.1.9-4F46E5?style=flat-square)
-[![Download v1.1.9](https://img.shields.io/badge/download-Folix--Setup--1.1.9.exe-4F46E5?style=flat-square&logo=windows)](https://github.com/angelotho/Folix/releases/download/v1.1.9/Folix-Setup-1.1.9.exe)
+![Versão](https://img.shields.io/badge/versão-1.2.0-4F46E5?style=flat-square)
+[![Download v1.2.0](https://img.shields.io/badge/download-Folix--Setup--1.2.0.exe-4F46E5?style=flat-square&logo=windows)](https://github.com/angelotho/Folix/releases/download/v1.2.0/Folix-Setup-1.2.0.exe)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2011%20x64-0EA5E9?style=flat-square)
 ![Offline](https://img.shields.io/badge/modo-100%25%20Offline-10B981?style=flat-square)
 ![Stack](https://img.shields.io/badge/stack-Electron%20%2B%20React%20%2B%20TypeScript-6366F1?style=flat-square)
@@ -26,8 +26,8 @@ Em vez de exibir sintaxe bruta, o Folix interpreta o arquivo e entrega uma exper
 
 ## Download (Instalador Windows)
 
-- **Download direto (v1.1.9 — x64)**: [Folix-Setup-1.1.9.exe](https://github.com/angelotho/Folix/releases/download/v1.1.9/Folix-Setup-1.1.9.exe)
-- **Página da Release**: [Folix v1.1.9](https://github.com/angelotho/Folix/releases/tag/v1.1.9)
+- **Download direto (v1.2.0 — x64)**: [Folix-Setup-1.2.0.exe](https://github.com/angelotho/Folix/releases/download/v1.2.0/Folix-Setup-1.2.0.exe)
+- **Página da Release**: [Folix v1.2.0](https://github.com/angelotho/Folix/releases/tag/v1.2.0)
 
 ---
 
@@ -125,7 +125,7 @@ Folix/
 - **Windows 10/11 (x64)**
 - **Node.js 20+** e **npm**
 
-> Usuários finais não precisam de Node.js ou ferramentas de programação: basta executar o instalador gerado (`Folix-Setup-1.1.9.exe`).
+> Usuários finais não precisam de Node.js ou ferramentas de programação: basta executar o instalador gerado (`Folix-Setup-1.2.0.exe`).
 
 ### Comandos
 
@@ -142,7 +142,19 @@ npm.cmd run dist
 
 ---
 
+## Créditos
+
+- Dicionário ortográfico pt-BR do corretor: VERO (Verificador Ortográfico do BrOffice/LibreOffice), de Raimundo Santos Moura e colaboradores, distribuído sob a licença LGPL 2.1 no formato do Chromium (`hunspell_dictionaries`). Detalhes em [resources/dictionaries/LICENSE-pt-BR.txt](resources/dictionaries/LICENSE-pt-BR.txt).
+
+---
+
 ## Notas da Versão
+
+### v1.2.0
+- Corretor ortográfico em português do Brasil no modo Edição: palavras erradas ficam sublinhadas enquanto você digita, inclusive sem internet. Clique com o botão direito (ou use `Ctrl + .`) para ver sugestões, trocar a palavra com um clique, ignorar ou adicioná-la ao seu dicionário pessoal.
+- Código, links, endereços, HTML e fórmulas não são marcados como erro.
+- Liga e desliga pelo indicador "PT-BR" no cabeçalho do documento ou em Configurações › Edição, onde também dá para ver e remover as palavras do dicionário pessoal.
+- O clique direito no editor agora mostra Recortar, Copiar, Colar e Selecionar tudo.
 
 ### v1.1.9
 - Ao abrir o instalador com o Folix já instalado, ele pergunta se você quer apenas atualizar. Confirmando, a nova versão é instalada direto, sem passar pelas telas do assistente: a pasta, os atalhos e suas configurações são mantidos e o Folix abre sozinho ao terminar.

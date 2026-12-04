@@ -6,6 +6,7 @@ import type {
   FileSaveResponse,
   LineEnding,
   RelativeFileReadResponse,
+  SpellcheckContextMenuPayload,
   UpdateStatus,
 } from './types/folix';
 
@@ -44,6 +45,16 @@ export interface FolixAPI {
   getSystemTheme: () => Promise<'light' | 'dark'>;
   setThemePreference: (theme: 'light' | 'dark' | 'system') => Promise<void>;
   onSystemThemeChange: (callback: (theme: 'light' | 'dark') => void) => () => void;
+  spellcheck: {
+    onContextMenu: (
+      callback: (payload: SpellcheckContextMenuPayload) => void
+    ) => () => void;
+    openAt: (x: number, y: number) => Promise<boolean>;
+    setEnabled: (enabled: boolean) => Promise<void>;
+    addWord: (word: string) => Promise<boolean>;
+    removeWord: (word: string) => Promise<boolean>;
+    listWords: () => Promise<string[]>;
+  };
   checkForUpdate: () => Promise<void>;
   downloadUpdate: () => Promise<void>;
   installUpdate: () => Promise<void>;

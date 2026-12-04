@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   pageWidth: 'comfortable',
   sidebarOpen: true,
   checkUpdates: true,
+  spellcheck: true,
 };
 
 export function resolveInitialTheme(theme: ThemeMode): ResolvedTheme {
@@ -71,7 +72,20 @@ export function loadReaderSettings(): ReaderSettings {
         ? parsed.checkUpdates
         : DEFAULT_SETTINGS.checkUpdates;
 
-    return { theme, fontFamily, fontSize, pageWidth, sidebarOpen, checkUpdates };
+    const spellcheck =
+      typeof parsed.spellcheck === 'boolean'
+        ? parsed.spellcheck
+        : DEFAULT_SETTINGS.spellcheck;
+
+    return {
+      theme,
+      fontFamily,
+      fontSize,
+      pageWidth,
+      sidebarOpen,
+      checkUpdates,
+      spellcheck,
+    };
   } catch {
     return DEFAULT_SETTINGS;
   }

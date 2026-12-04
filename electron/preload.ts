@@ -39,6 +39,14 @@ export type FileSaveResponse =
       cancelled?: boolean;
     };
 
+export interface SpellcheckContextMenuPayload {
+  x: number;
+  y: number;
+  misspelledWord: string;
+  suggestions: string[];
+  hasSelection: boolean;
+}
+
 export type UpdateStatus =
   | { state: 'available'; version: string; canAutoInstall: boolean }
   | { state: 'downloading'; version: string; percent: number }
@@ -131,6 +139,27 @@ const folixAPI = {
     ) => callback(theme);
     ipcRenderer.on('theme:system-changed', listener);
     return () => ipcRenderer.removeListener('theme:system-changed', listener);
+  },
+
+  // Corretor ortográfico (pt-BR)
+  spellcheck: {
+    onContextMenu: (callback: (payload: SpellcheckContextMenuPayload) => void) => {
+      const listener = (
+        _event: Electron.IpcRendererEvent,
+        payload: SpellcheckContextMenuPayload
+      ) => callback(payload);
+      ipcRenderer.on('spellcheck:context-menu', listener);
+      return () => ipcRenderer.removeListener('spellcheck:context-menu', listener);
+    },
+    openAt: (x: number, y: number): Promise<boolean> =>
+      ipcRenderer.invoke('spellcheck:open-at', x, y),
+    setEnabled: (enabled: boolean): Promise<void> =>
+      ipcRenderer.invoke('spellcheck:set-enabled', enabled),
+    addWord: (word: string): Promise<boolean> =>
+      ipcRenderer.invoke('spellcheck:add-word', word),
+    removeWord: (word: string): Promise<boolean> =>
+      ipcRenderer.invoke('spellcheck:remove-word', word),
+    listWords: (): Promise<string[]> => ipcRenderer.invoke('spellcheck:list-words'),
   },
 
   // App updates (GitHub Releases)

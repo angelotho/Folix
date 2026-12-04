@@ -3,6 +3,7 @@ import {
   memo,
   useCallback,
   useImperativeHandle,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -57,6 +58,7 @@ import {
   Quote,
   Redo2,
   Save,
+  SpellCheck,
   Strikethrough,
   Table,
   Undo2,
@@ -83,6 +85,28 @@ import {
   toggleInlineFormat,
   toggleLinePrefix,
 } from '../utils/markdownCommands';
+import {
+  adjustSuggestions,
+  ignoreWordForSession,
+  isSpellcheckEnabledIn,
+  refreshSpellcheckEffect,
+  resolveMisspelledRange,
+  spellcheckCompartment,
+  spellcheckExtension,
+  spellProbePoint,
+  type SpellTarget,
+} from '../utils/spellcheck';
+import {
+  SpellSuggestionMenu,
+  type SpellMenuAnchor,
+  type SpellMenuContent,
+} from './SpellSuggestionMenu';
+
+interface SpellMenuState {
+  anchor: SpellMenuAnchor;
+  content: SpellMenuContent;
+  target: SpellTarget | null;
+}
 
 export interface MarkdownEditorHandle {
   scrollToLine: (lineNumber: number) => void;
@@ -107,6 +131,8 @@ interface MarkdownEditorProps {
   pageWidth: ReaderSettings['pageWidth'];
   isSplitView: boolean;
   isSaving: boolean;
+  spellcheck: boolean;
+  onToggleSpellcheck: () => void;
   editorStatesMap: Map<string, EditorState>;
   onChangeContent: (tabId: string, nextContent: string) => void;
   onSaveFile: () => void;
@@ -424,6 +450,8 @@ const MarkdownEditorInner = forwardRef<MarkdownEditorHandle, MarkdownEditorProps
       pageWidth,
       isSplitView,
       isSaving,
+      spellcheck,
+      onToggleSpellcheck,
       editorStatesMap,
       onChangeContent,
       onSaveFile,
@@ -457,6 +485,15 @@ const MarkdownEditorInner = forwardRef<MarkdownEditorHandle, MarkdownEditorProps
     onVisibleLineChangeRef.current = onVisibleLineChange;
     const editorStatesMapRef = useRef(editorStatesMap);
     editorStatesMapRef.current = editorStatesMap;
+
+    const spellcheckRef = useRef(spellcheck);
+    spellcheckRef.current = spellcheck;
+    const [spellMenu, setSpellMenu] = useState<SpellMenuState | null>(null);
+    const spellMenuOpenRef = useRef(false);
+    spellMenuOpenRef.current = spellMenu !== null;
+    const openSpellMenuAtCursorRef = useRef<(view: EditorView) => boolean>(
+      () => false
+    );
 
     const [canUndo, setCanUndo] = useState(false);
     const [canRedo, setCanRedo] = useState(false);
@@ -517,6 +554,10 @@ const MarkdownEditorInner = forwardRef<MarkdownEditorHandle, MarkdownEditorProps
             key: 'Mod-z',
             run: (view) => undo(view),
           },
+          {
+            key: 'Mod-.',
+            run: (view) => openSpellMenuAtCursorRef.current(view),
+          },
         ])
       );
 
@@ -556,6 +597,7 @@ const MarkdownEditorInner = forwardRef<MarkdownEditorHandle, MarkdownEditorProps
         highlightActiveLine(),
         EditorView.lineWrapping,
         search(),
+        spellcheckCompartment.of(spellcheckExtension(spellcheckRef.current)),
         cmPlaceholder('Comece a escrever seu documento Markdown aqui...'),
         updateListener,
       ];
@@ -888,6 +930,195 @@ const MarkdownEditorInner = forwardRef<MarkdownEditorHandle, MarkdownEditorProps
       []
     );
 
+    // ---------------------------------------------------------------------
+    // Corretor ortográfico
+    // ---------------------------------------------------------------------
+
+    // Liga/desliga sem recriar o EditorState: histórico, cursor e rolagem ficam.
+    useEffect(() => {
+      const extension = spellcheckExtension(spellcheck);
+      const view = viewRef.current;
+      if (view && isSpellcheckEnabledIn(view.state) !== spellcheck) {
+        view.dispatch({ effects: spellcheckCompartment.reconfigure(extension) });
+        editorStatesMapRef.current.set(activeTabIdRef.current, view.state);
+      }
+      for (const [tabId, state] of editorStatesMapRef.current) {
+        if (view && tabId === activeTabIdRef.current) continue;
+        if (isSpellcheckEnabledIn(state) === spellcheck) continue;
+        editorStatesMapRef.current.set(
+          tabId,
+          state.update({ effects: spellcheckCompartment.reconfigure(extension) })
+            .state
+        );
+      }
+      if (!spellcheck) setSpellMenu(null);
+    }, [spellcheck]);
+
+    // Fecha o menu ao trocar de aba
+    useEffect(() => {
+      setSpellMenu(null);
+    }, [documentTab.id]);
+
+    // O processo principal repassa o menu de contexto do Chromium (palavra
+    // errada + sugestões); aqui ele vira o menu do Folix.
+    useEffect(() => {
+      const api = window.folixAPI?.spellcheck;
+      if (!api) return;
+      return api.onContextMenu((payload) => {
+        const view = viewRef.current;
+        const host = editorHostRef.current;
+        if (!view || !host) return;
+        const hit = document.elementFromPoint(payload.x, payload.y);
+        if (!hit || !host.contains(hit)) return;
+
+        const pos = view.posAtCoords({ x: payload.x, y: payload.y });
+        const target =
+          spellcheckRef.current && payload.misspelledWord && pos !== null
+            ? resolveMisspelledRange(view.state, pos, payload.misspelledWord)
+            : null;
+        view.focus();
+
+        if (target) {
+          setSpellMenu({
+            anchor: { x: payload.x, y: payload.y },
+            target,
+            content: {
+              kind: 'spelling',
+              word: target.word,
+              suggestions: adjustSuggestions(target.word, payload.suggestions),
+            },
+          });
+          return;
+        }
+
+        setSpellMenu({
+          anchor: { x: payload.x, y: payload.y },
+          target: null,
+          content: {
+            kind: 'edit',
+            hasSelection: !view.state.selection.main.empty,
+          },
+        });
+      });
+    }, []);
+
+    openSpellMenuAtCursorRef.current = (view: EditorView) => {
+      if (!spellcheckRef.current) return false;
+      const point = spellProbePoint(view);
+      const api = window.folixAPI?.spellcheck;
+      if (!point || !api) return false;
+      void api.openAt(point.x, point.y);
+      return true;
+    };
+
+    const closeSpellMenu = useCallback((restoreFocus: boolean) => {
+      setSpellMenu(null);
+      if (restoreFocus) viewRef.current?.focus();
+    }, []);
+
+    const applySpellSuggestion = useCallback(
+      (suggestion: string) => {
+        const view = viewRef.current;
+        const target = spellMenu?.target;
+        setSpellMenu(null);
+        if (!view || !target) return;
+        // Confere que o trecho não mudou desde a abertura do menu
+        if (view.state.sliceDoc(target.from, target.to) !== target.word) return;
+        view.dispatch({
+          changes: { from: target.from, to: target.to, insert: suggestion },
+          selection: { anchor: target.from + suggestion.length },
+          userEvent: 'input.spellcheck',
+          scrollIntoView: true,
+        });
+        view.focus();
+      },
+      [spellMenu]
+    );
+
+    const ignoreSpellWord = useCallback(() => {
+      const view = viewRef.current;
+      const word = spellMenu?.target?.word;
+      setSpellMenu(null);
+      if (!view || !word) return;
+      ignoreWordForSession(word);
+      view.dispatch({ effects: refreshSpellcheckEffect.of(null) });
+      view.focus();
+    }, [spellMenu]);
+
+    const addSpellWordToDictionary = useCallback(() => {
+      const view = viewRef.current;
+      const word = spellMenu?.target?.word;
+      setSpellMenu(null);
+      if (!view || !word) return;
+      view.focus();
+      void window.folixAPI?.spellcheck
+        ?.addWord(word)
+        .then(() => {
+          viewRef.current?.dispatch({ effects: refreshSpellcheckEffect.of(null) });
+        })
+        .catch(() => {
+          // O sublinhado permanece; nada a fazer
+        });
+    }, [spellMenu]);
+
+    const runEditCommand = useCallback(
+      (command: 'cut' | 'copy' | 'paste' | 'selectAll') => {
+        const view = viewRef.current;
+        setSpellMenu(null);
+        if (!view) return;
+        view.focus();
+        const { state } = view;
+        const selection = state.selection.main;
+
+        if (command === 'selectAll') {
+          view.dispatch({
+            selection: { anchor: 0, head: state.doc.length },
+            userEvent: 'select',
+          });
+          return;
+        }
+
+        if (command === 'copy' || command === 'cut') {
+          if (selection.empty) return;
+          const text = state.sliceDoc(selection.from, selection.to);
+          void navigator.clipboard
+            .writeText(text)
+            .then(() => {
+              if (command !== 'cut') return;
+              const current = viewRef.current;
+              if (!current) return;
+              const sel = current.state.selection.main;
+              if (current.state.sliceDoc(sel.from, sel.to) !== text) return;
+              current.dispatch({
+                changes: { from: sel.from, to: sel.to, insert: '' },
+                userEvent: 'delete.cut',
+                scrollIntoView: true,
+              });
+            })
+            .catch(() => {
+              // Sem acesso à área de transferência
+            });
+          return;
+        }
+
+        void navigator.clipboard
+          .readText()
+          .then((text) => {
+            const current = viewRef.current;
+            if (!current || !text) return;
+            current.dispatch({
+              ...current.state.replaceSelection(text),
+              userEvent: 'input.paste',
+              scrollIntoView: true,
+            });
+          })
+          .catch(() => {
+            // Sem acesso à área de transferência
+          });
+      },
+      []
+    );
+
     const runAction = useCallback((fn: (view: EditorView) => void) => {
       const view = viewRef.current;
       if (!view) return;
@@ -905,6 +1136,10 @@ const MarkdownEditorInner = forwardRef<MarkdownEditorHandle, MarkdownEditorProps
       if (!container) return;
 
       onSaveScrollTopRef.current(activeTabIdRef.current, container.scrollTop);
+
+      if (spellMenuOpenRef.current) {
+        setSpellMenu(null);
+      }
 
       if (suppressNextScrollSyncRef.current) {
         const diff = Math.abs(
@@ -1130,6 +1365,26 @@ const MarkdownEditorInner = forwardRef<MarkdownEditorHandle, MarkdownEditorProps
                   {stats.words.toLocaleString('pt-BR')} palavras
                 </span>
                 <span>{formatBytes(documentTab.size)}</span>
+                <button
+                  type="button"
+                  onClick={onToggleSpellcheck}
+                  aria-pressed={spellcheck}
+                  title={
+                    spellcheck
+                      ? 'Corretor ortográfico: ligado (clique para desligar). Ctrl+. mostra sugestões'
+                      : 'Corretor ortográfico: desligado (clique para ligar)'
+                  }
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium transition-[color,background-color,opacity] duration-150 hover:bg-[var(--folix-surface-hover)] hover:text-folix-text',
+                    spellcheck ? 'text-folix-text-secondary' : 'opacity-55'
+                  )}
+                >
+                  <SpellCheck size={12.5} aria-hidden="true" />
+                  <span>PT-BR</span>
+                  <span className="sr-only">
+                    {spellcheck ? ' — corretor ligado' : ' — corretor desligado'}
+                  </span>
+                </button>
                 <span className="hidden md:inline-flex items-center gap-1">
                   <Calendar size={12.5} />
                   {formatFullDate(documentTab.updatedAt)}
@@ -1150,6 +1405,18 @@ const MarkdownEditorInner = forwardRef<MarkdownEditorHandle, MarkdownEditorProps
             />
           </div>
         </div>
+
+        {spellMenu && (
+          <SpellSuggestionMenu
+            anchor={spellMenu.anchor}
+            content={spellMenu.content}
+            onApplySuggestion={applySpellSuggestion}
+            onIgnore={ignoreSpellWord}
+            onAddToDictionary={addSpellWordToDictionary}
+            onEditCommand={runEditCommand}
+            onClose={closeSpellMenu}
+          />
+        )}
       </div>
     );
   }

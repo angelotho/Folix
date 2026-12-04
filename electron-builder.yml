@@ -10,6 +10,14 @@ files:
   - build/icon.ico
   - package.json
 asar: true
+# Dicionário pt-BR do corretor ortográfico (offline). Copiado na inicialização
+# para <userData>/Dictionaries, onde o Chromium o procura antes de baixar.
+extraResources:
+  - from: resources/dictionaries
+    to: dictionaries
+    filter:
+      - "*.bdic"
+      - "*.txt"
 # Gera latest.yml (+ .blockmap) para o electron-updater. A publicação é manual:
 # anexe Folix-Setup-<v>.exe, Folix-Setup-<v>.exe.blockmap e latest.yml à release.
 publish:

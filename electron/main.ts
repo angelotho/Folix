@@ -7,6 +7,7 @@ import {
   protocol,
   shell,
   nativeTheme,
+  session,
 } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,6 +48,12 @@ protocol.registerSchemesAsPrivileged([
     },
   },
 ]);
+
+// Corretor ortográfico: usa sempre o Hunspell do Chromium com o dicionário pt-BR
+// embarcado, em vez do corretor nativo do Windows. Assim o resultado é o mesmo
+// em qualquer máquina, com ou sem pacote de idioma pt-BR instalado no sistema.
+// Precisa ser definido antes de app.whenReady().
+app.commandLine.appendSwitch('disable-features', 'WinUseBrowserSpellChecker');
 
 let mainWindow: BrowserWindow | null = null;
 let isForceClosingWindow = false;
@@ -426,6 +433,81 @@ function scheduleWindowBackgroundSync(theme: ThemePreference): void {
   }, 280);
 }
 
+// ---------------------------------------------------------------------------
+// Corretor ortográfico (pt-BR, offline)
+// ---------------------------------------------------------------------------
+
+const SPELLCHECK_LANGUAGE = 'pt-BR';
+// O Chromium procura `<userData>/Dictionaries/<idioma>-<versão>.bdic`. O Electron 33
+// usa a versão padrão `-3-0` para pt-BR; gravamos também `-3-1` para que uma
+// atualização futura do Electron continue encontrando o arquivo sem baixar nada.
+const SPELLCHECK_DICTIONARY_NAMES = ['pt-BR-3-0.bdic', 'pt-BR-3-1.bdic'];
+const SPELLCHECK_WORD_MAX_LENGTH = 64;
+
+function resolveBundledDictionaryPath(): string {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, 'dictionaries', 'pt-BR.bdic')
+    : path.join(__dirname, '..', 'resources', 'dictionaries', 'pt-BR.bdic');
+}
+
+/**
+ * Copia o dicionário embarcado para a pasta que o Chromium consulta antes de
+ * tentar qualquer download. Com o arquivo no lugar, nenhuma requisição de rede
+ * é feita para obter o dicionário.
+ */
+function installBundledSpellcheckDictionary(): void {
+  try {
+    const source = resolveBundledDictionaryPath();
+    const sourceStat = fs.statSync(source);
+    const targetDir = path.join(app.getPath('userData'), 'Dictionaries');
+    fs.mkdirSync(targetDir, { recursive: true });
+    for (const name of SPELLCHECK_DICTIONARY_NAMES) {
+      const target = path.join(targetDir, name);
+      let needsCopy = true;
+      try {
+        needsCopy = fs.statSync(target).size !== sourceStat.size;
+      } catch {
+        needsCopy = true;
+      }
+      if (needsCopy) {
+        fs.copyFileSync(source, target);
+      }
+    }
+  } catch (error) {
+    console.warn('[spellcheck] Falha ao instalar o dicionário pt-BR embarcado:', error);
+  }
+}
+
+function configureSpellchecker(): void {
+  const ses = session.defaultSession;
+  ses.setSpellCheckerLanguages([SPELLCHECK_LANGUAGE]);
+  ses.setSpellCheckerEnabled(true);
+  ses.on('spellcheck-dictionary-download-begin', (_event, language) => {
+    console.warn(`[spellcheck] Download inesperado do dicionário "${language}".`);
+  });
+  ses.on('spellcheck-dictionary-download-failure', (_event, language) => {
+    console.warn(`[spellcheck] Falha ao obter o dicionário "${language}".`);
+  });
+}
+
+interface SpellcheckContextMenuPayload {
+  x: number;
+  y: number;
+  misspelledWord: string;
+  suggestions: string[];
+  hasSelection: boolean;
+}
+
+function normalizeSpellcheckWord(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const word = raw.normalize('NFC');
+  if (word.length < 1 || word.length > SPELLCHECK_WORD_MAX_LENGTH) return null;
+  // Sem espaços nem caracteres de controle; precisa conter ao menos uma letra.
+  if (/[\s\p{Cc}\p{Cf}]/u.test(word)) return null;
+  if (!/\p{L}/u.test(word)) return null;
+  return word;
+}
+
 function createMainWindow(): BrowserWindow {
   const iconPath = path.join(__dirname, '..', 'build', 'icon.ico');
   const initialTheme = loadSavedThemePreference();
@@ -446,6 +528,7 @@ function createMainWindow(): BrowserWindow {
       sandbox: true,
       webSecurity: true,
       allowRunningInsecureContent: false,
+      spellcheck: true,
     },
   });
 
@@ -470,6 +553,21 @@ function createMainWindow(): BrowserWindow {
   });
 
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+
+  // Menu de contexto do editor: o Chromium informa a palavra errada e as
+  // sugestões (funciona com o Hunspell e com o corretor nativo do Windows); o
+  // renderer desenha o menu com o visual do Folix.
+  win.webContents.on('context-menu', (_event, params) => {
+    if (!params.isEditable) return;
+    const payload: SpellcheckContextMenuPayload = {
+      x: params.x,
+      y: params.y,
+      misspelledWord: params.misspelledWord ?? '',
+      suggestions: (params.dictionarySuggestions ?? []).slice(0, 5),
+      hasSelection: (params.selectionText ?? '').length > 0,
+    };
+    win.webContents.send('spellcheck:context-menu', payload);
+  });
 
   win.webContents.on('will-navigate', (event, targetUrl) => {
     const devServerUrl = process.env.VITE_DEV_SERVER_URL;
@@ -571,6 +669,9 @@ if (!gotTheLock) {
         return new Response('Imagem indisponível.', { status: 404 });
       }
     });
+
+    installBundledSpellcheckDictionary();
+    configureSpellchecker();
 
     mainWindow = createMainWindow();
 
@@ -859,6 +960,52 @@ if (!gotTheLock) {
         return true;
       }
       return false;
+    });
+
+    // Corretor ortográfico
+    ipcMain.handle('spellcheck:set-enabled', (_event, enabled: unknown) => {
+      if (typeof enabled !== 'boolean') return;
+      session.defaultSession.setSpellCheckerEnabled(enabled);
+    });
+
+    // Ctrl+. no editor: simula um clique direito no ponto do cursor para que o
+    // Chromium identifique a palavra errada e dispare o 'context-menu' acima.
+    ipcMain.handle('spellcheck:open-at', (event, rawX: unknown, rawY: unknown) => {
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (!win || win !== mainWindow) return false;
+      if (typeof rawX !== 'number' || typeof rawY !== 'number') return false;
+      if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) return false;
+      const [width, height] = win.getContentSize();
+      const x = Math.round(rawX);
+      const y = Math.round(rawY);
+      if (x < 0 || y < 0 || x > width || y > height) return false;
+      const base = { x, y, button: 'right' as const, clickCount: 1 };
+      win.webContents.sendInputEvent({ type: 'mouseDown', ...base });
+      win.webContents.sendInputEvent({ type: 'mouseUp', ...base });
+      return true;
+    });
+
+    ipcMain.handle('spellcheck:add-word', (_event, rawWord: unknown) => {
+      const word = normalizeSpellcheckWord(rawWord);
+      if (!word) return false;
+      return session.defaultSession.addWordToSpellCheckerDictionary(word);
+    });
+
+    ipcMain.handle('spellcheck:remove-word', (_event, rawWord: unknown) => {
+      const word = normalizeSpellcheckWord(rawWord);
+      if (!word) return false;
+      return session.defaultSession.removeWordFromSpellCheckerDictionary(word);
+    });
+
+    ipcMain.handle('spellcheck:list-words', async () => {
+      try {
+        const words = await session.defaultSession.listWordsInSpellCheckerDictionary();
+        return [...words].sort((a, b) =>
+          a.localeCompare(b, 'pt-BR', { sensitivity: 'base' })
+        );
+      } catch {
+        return [];
+      }
     });
 
     // System theme & preference sync
