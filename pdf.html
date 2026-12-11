@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: folix-asset: https: http:; font-src 'self' data:;"
+    />
+    <title>Folix — Exportação PDF</title>
+  </head>
+  <body>
+    <!--
+      Página isolada usada só pela exportação para PDF. Não carrega o app,
+      o Tailwind nem os temas da interface: o documento é sempre impresso em
+      papel 100% branco com a folha de estilo de src/pdf/pdf.css.
+    -->
+    <article id="folix-pdf-doc" class="folix-pdf-doc"></article>
+    <script type="module" src="/src/pdf/main.ts"></script>
+  </body>
+</html>

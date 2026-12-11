@@ -38,8 +38,9 @@ export interface FolixAPI {
   exportPdf: (options: {
     defaultFileName: string;
     documentTitle: string;
+    html: string;
   }) => Promise<{ ok: boolean; filePath?: string; cancelled?: boolean; error?: string }>;
-  printDocument: () => Promise<{ ok: boolean; error?: string }>;
+  printDocument: (options: { html: string }) => Promise<{ ok: boolean; error?: string }>;
   openExternal: (url: string) => Promise<{ ok: boolean; error?: string }>;
   showInFolder: (filePath: string) => Promise<boolean>;
   getSystemTheme: () => Promise<'light' | 'dark'>;

@@ -15,6 +15,13 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: false,
     chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        // Página isolada da exportação para PDF (carregada numa janela oculta)
+        pdf: path.resolve(__dirname, 'pdf.html'),
+      },
+    },
   },
 });
 

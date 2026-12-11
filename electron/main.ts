@@ -508,6 +508,147 @@ function normalizeSpellcheckWord(raw: unknown): string | null {
   return word;
 }
 
+// ---------------------------------------------------------------------------
+// Exportação PDF
+// ---------------------------------------------------------------------------
+
+const MAX_PDF_HTML_LENGTH = 80 * 1024 * 1024; // 80 MB de HTML renderizado
+const PDF_RENDER_TIMEOUT_MS = 60_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
+function pdfHeaderFooterStyle(): string {
+  return [
+    'width:100%',
+    'box-sizing:border-box',
+    'padding:0 20mm',
+    "font-family:'Segoe UI',Arial,sans-serif",
+    'font-size:8.5px',
+    'color:#8a8a93',
+    'display:flex',
+    'justify-content:space-between',
+    'align-items:center',
+    '-webkit-print-color-adjust:exact',
+  ].join(';');
+}
+
+/**
+ * Monta o documento numa janela oculta com a página isolada pdf.html (papel
+ * branco, sem tema nem layout do app). Usada pela exportação PDF e pela
+ * impressão. A janela segue as mesmas restrições de segurança da principal e
+ * não tem preload. Quem chama é responsável por destruí-la.
+ */
+async function loadPrintableDocument(html: string): Promise<BrowserWindow> {
+  const printWindow = new BrowserWindow({
+    show: false,
+    width: 900,
+    height: 1200,
+    backgroundColor: '#ffffff',
+    parent: mainWindow ?? undefined,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      spellcheck: false,
+    },
+  });
+
+  printWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  printWindow.webContents.on('will-navigate', (event) => event.preventDefault());
+
+  try {
+    const devServerUrl = process.env.VITE_DEV_SERVER_URL;
+    if (devServerUrl) {
+      await printWindow.loadURL(new URL('pdf.html', devServerUrl).toString());
+    } else {
+      await printWindow.loadFile(path.join(__dirname, '..', 'dist', 'pdf.html'));
+    }
+
+    await withTimeout(
+      printWindow.webContents.executeJavaScript(
+        `window.folixRenderPdf(${JSON.stringify(html)})`,
+        true
+      ),
+      PDF_RENDER_TIMEOUT_MS,
+      'Tempo esgotado ao montar o documento.'
+    );
+    return printWindow;
+  } catch (error) {
+    if (!printWindow.isDestroyed()) printWindow.destroy();
+    throw error;
+  }
+}
+
+function isValidPrintableHtml(html: unknown): html is string {
+  return typeof html === 'string' && html.length > 0 && html.length <= MAX_PDF_HTML_LENGTH;
+}
+
+async function renderPdfDocument(html: string, documentTitle: string): Promise<Buffer> {
+  const pdfWindow = await loadPrintableDocument(html);
+  try {
+    const safeTitle = escapeHtml(documentTitle);
+    const style = pdfHeaderFooterStyle();
+
+    return await pdfWindow.webContents.printToPDF({
+      pageSize: 'A4',
+      printBackground: true,
+      // Margens em polegadas: ~22 mm em cima/embaixo, ~20 mm nas laterais
+      margins: { top: 0.87, bottom: 0.87, left: 0.79, right: 0.79 },
+      displayHeaderFooter: true,
+      headerTemplate: `<div style="${style}"><span style="max-width:75%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">${safeTitle}</span><span></span></div>`,
+      footerTemplate: `<div style="${style}"><span></span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+      generateDocumentOutline: true,
+      generateTaggedPDF: true,
+    });
+  } finally {
+    if (!pdfWindow.isDestroyed()) pdfWindow.destroy();
+  }
+}
+
+/**
+ * Abre o diálogo de impressão do Windows para o documento montado na página
+ * isolada. Papel e margens vêm da impressora/diálogo; as margens padrão
+ * seguem o @page de src/pdf/pdf.css.
+ */
+async function printDocument(html: string): Promise<{ ok: boolean; error?: string }> {
+  const printWindow = await loadPrintableDocument(html);
+  return new Promise((resolve) => {
+    printWindow.webContents.print(
+      { silent: false, printBackground: true, margins: { marginType: 'default' } },
+      (success, failureReason) => {
+        if (!printWindow.isDestroyed()) printWindow.destroy();
+        if (success) {
+          resolve({ ok: true });
+        } else if (failureReason === 'cancelled' || failureReason === 'Print job canceled') {
+          resolve({ ok: false });
+        } else {
+          console.error('[print] Falha na impressão:', failureReason);
+          resolve({
+            ok: false,
+            error: 'Não foi possível concluir a impressão no Windows.',
+          });
+        }
+      }
+    );
+  });
+}
+
 function createMainWindow(): BrowserWindow {
   const iconPath = path.join(__dirname, '..', 'build', 'icon.ico');
   const initialTheme = loadSavedThemePreference();
@@ -855,16 +996,36 @@ if (!gotTheLock) {
       return Promise.all(pathsToOpen.map((p) => readMarkdownFile(p)));
     });
 
-    // Export current rendered document to vector PDF
+    // Exporta o documento para PDF vetorial. O HTML renderizado do documento é
+    // montado numa janela oculta e isolada (pdf.html) com folha de estilo
+    // própria de papel branco, sem herdar tema, Tailwind ou layout do app.
     ipcMain.handle(
       'file:export-pdf',
-      async (_event, options: { defaultFileName: string; documentTitle: string }) => {
+      async (
+        _event,
+        options: { defaultFileName: string; documentTitle: string; html: string }
+      ) => {
         if (!mainWindow) {
           return { ok: false, error: 'Janela principal indisponível.' };
         }
+        if (!options || !isValidPrintableHtml(options.html)) {
+          return {
+            ok: false,
+            error: 'O conteúdo do documento é inválido ou grande demais para exportar.',
+          };
+        }
 
-        const baseName = (options.defaultFileName || 'documento')
-          .replace(/\.(md|markdown|mdown|mkd|txt)$/i, '');
+        const rawName =
+          typeof options.defaultFileName === 'string' ? options.defaultFileName : '';
+        const baseName =
+          path
+            .basename(rawName)
+            .replace(/\.(md|markdown|mdown|mkd|txt)$/i, '')
+            .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '')
+            .trim() || 'documento';
+        const rawTitle =
+          typeof options.documentTitle === 'string' ? options.documentTitle : '';
+        const documentTitle = rawTitle.trim().slice(0, 200) || baseName;
 
         const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
           title: 'Exportar documento para PDF',
@@ -876,64 +1037,48 @@ if (!gotTheLock) {
           return { ok: false, cancelled: true };
         }
 
+        let pdfData: Buffer;
         try {
-          const safeTitle = escapeHtml(options.documentTitle || baseName);
-          const pdfData = await mainWindow.webContents.printToPDF({
-            printBackground: true,
-            pageSize: 'A4',
-            margins: {
-              top: 0.7,
-              bottom: 0.72,
-              left: 0.6,
-              right: 0.6,
-            },
-            displayHeaderFooter: true,
-            headerTemplate: `
-              <div style="width:100%;font-family:'Inter','Segoe UI',sans-serif;font-size:8px;color:#787772;padding:0 24px;display:flex;justify-content:space-between;align-items:center;">
-                <span>${safeTitle}</span>
-                <span></span>
-              </div>
-            `,
-            footerTemplate: `
-              <div style="width:100%;font-family:'Inter','Segoe UI',sans-serif;font-size:8px;color:#787772;padding:0 24px;display:flex;justify-content:space-between;align-items:center;">
-                <span>Folix</span>
-                <span>Página <span class="pageNumber"></span> de <span class="totalPages"></span></span>
-              </div>
-            `,
-          });
+          pdfData = await renderPdfDocument(options.html, documentTitle);
+        } catch (error) {
+          console.error('[pdf] Falha ao gerar o PDF:', error);
+          return {
+            ok: false,
+            error: 'Não foi possível montar o PDF deste documento. Tente novamente.',
+          };
+        }
 
+        try {
           await fs.promises.writeFile(filePath, pdfData);
           return { ok: true, filePath };
         } catch {
           return {
             ok: false,
             error:
-              'Não foi possível gerar o arquivo PDF. Verifique se o destino possui permissão de escrita e não está aberto em outro aplicativo.',
+              'Não foi possível gravar o arquivo PDF. Verifique se o destino possui permissão de escrita e não está aberto em outro aplicativo.',
           };
         }
       }
     );
 
-    // Native Windows Print dialog
-    ipcMain.handle('file:print', async () => {
+    // Diálogo de impressão do Windows, com o mesmo visual da exportação PDF
+    ipcMain.handle('file:print', async (_event, options: { html: string }) => {
       if (!mainWindow) return { ok: false, error: 'Janela indisponível.' };
-      return new Promise<{ ok: boolean; error?: string }>((resolve) => {
-        mainWindow?.webContents.print(
-          { silent: false, printBackground: true },
-          (success, failureReason) => {
-            if (success) {
-              resolve({ ok: true });
-            } else if (failureReason === 'cancelled') {
-              resolve({ ok: false });
-            } else {
-              resolve({
-                ok: false,
-                error: 'Não foi possível concluir a impressão no Windows.',
-              });
-            }
-          }
-        );
-      });
+      if (!options || !isValidPrintableHtml(options.html)) {
+        return {
+          ok: false,
+          error: 'O conteúdo do documento é inválido ou grande demais para imprimir.',
+        };
+      }
+      try {
+        return await printDocument(options.html);
+      } catch (error) {
+        console.error('[print] Falha ao montar o documento:', error);
+        return {
+          ok: false,
+          error: 'Não foi possível preparar o documento para impressão. Tente novamente.',
+        };
+      }
     });
 
     // Open external URL safely in Windows default browser

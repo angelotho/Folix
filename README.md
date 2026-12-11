@@ -6,8 +6,8 @@
 
 **Leitor e visualizador desktop profissional de documentos Markdown para Windows 11.**
 
-![Versão](https://img.shields.io/badge/versão-1.2.0-4F46E5?style=flat-square)
-[![Download v1.2.0](https://img.shields.io/badge/download-Folix--Setup--1.2.0.exe-4F46E5?style=flat-square&logo=windows)](https://github.com/angelotho/Folix/releases/download/v1.2.0/Folix-Setup-1.2.0.exe)
+![Versão](https://img.shields.io/badge/versão-1.2.1-4F46E5?style=flat-square)
+[![Download v1.2.1](https://img.shields.io/badge/download-Folix--Setup--1.2.1.exe-4F46E5?style=flat-square&logo=windows)](https://github.com/angelotho/Folix/releases/download/v1.2.1/Folix-Setup-1.2.1.exe)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2011%20x64-0EA5E9?style=flat-square)
 ![Offline](https://img.shields.io/badge/modo-100%25%20Offline-10B981?style=flat-square)
 ![Stack](https://img.shields.io/badge/stack-Electron%20%2B%20React%20%2B%20TypeScript-6366F1?style=flat-square)
@@ -26,8 +26,8 @@ Em vez de exibir sintaxe bruta, o Folix interpreta o arquivo e entrega uma exper
 
 ## Download (Instalador Windows)
 
-- **Download direto (v1.2.0 — x64)**: [Folix-Setup-1.2.0.exe](https://github.com/angelotho/Folix/releases/download/v1.2.0/Folix-Setup-1.2.0.exe)
-- **Página da Release**: [Folix v1.2.0](https://github.com/angelotho/Folix/releases/tag/v1.2.0)
+- **Download direto (v1.2.1 — x64)**: [Folix-Setup-1.2.1.exe](https://github.com/angelotho/Folix/releases/download/v1.2.1/Folix-Setup-1.2.1.exe)
+- **Página da Release**: [Folix v1.2.1](https://github.com/angelotho/Folix/releases/tag/v1.2.1)
 
 ---
 
@@ -60,7 +60,7 @@ As famílias tipográficas (**Inter**, **Merriweather** e **JetBrains Mono**) s�
 - **Sumário Lateral Inteligente**: gerado automaticamente pelos títulos do documento, com destaque automático da seção visível durante a leitura (*scroll-spy*), filtro rápido e painel recolhível.
 - **Pesquisa Interna (`Ctrl+F`)**: busca com destaque visual em tempo real, opção de diferenciar maiúsculas/minúsculas e navegação entre ocorrências.
 - **Personalização Persistente**: controle de tamanho do texto (`80%`–`160%`), troca de tipografia (*Moderna*, *Editorial* ou *Técnica*), largura da página (*Confortável*, *Ampla* ou *Expandida*) e **Modo Foco Imersivo (`F11`)**.
-- **Exportação Vetorial para PDF e Impressão**: geração de PDF em formato A4 com tema claro editorial exclusivo (`@media print`), margens balanceadas, paginação no rodapé e prevenção de quebras de página dentro de tabelas, blocos de código e imagens.
+- **Exportação Vetorial para PDF e Impressão**: PDF em A4 com papel sempre branco e layout de relatório próprio (independente do tema do app), título no cabeçalho, paginação no rodapé, marcadores navegáveis pelos títulos e prevenção de quebras de página dentro de tabelas, blocos de código e imagens. A impressão usa o mesmo visual.
 
 ### Segurança e Integração com Windows 11
 - **Tratamento Seguro de Markdown**: sanitização de HTML com `rehype-sanitize` impedindo execução de scripts, iframes e manipuladores de eventos.
@@ -125,7 +125,7 @@ Folix/
 - **Windows 10/11 (x64)**
 - **Node.js 20+** e **npm**
 
-> Usuários finais não precisam de Node.js ou ferramentas de programação: basta executar o instalador gerado (`Folix-Setup-1.2.0.exe`).
+> Usuários finais não precisam de Node.js ou ferramentas de programação: basta executar o instalador gerado (`Folix-Setup-1.2.1.exe`).
 
 ### Comandos
 
@@ -149,6 +149,11 @@ npm.cmd run dist
 ---
 
 ## Notas da Versão
+
+### v1.2.1
+- Exportar PDF ficou com cara de relatório: papel sempre 100% branco, mesmo usando o tema escuro, tipografia limpa, tabelas com linhas finas, avisos e citações com um fio colorido na lateral e linhas longas de código quebrando dentro da página em vez de sumir na margem.
+- O PDF traz o título do documento no topo de cada página, a numeração no rodapé e marcadores clicáveis para navegar pelos títulos no leitor de PDF.
+- A impressão (`Ctrl + P`) usa o mesmo visual do PDF e respeita o tamanho de papel escolhido na impressora.
 
 ### v1.2.0
 - Corretor ortográfico em português do Brasil no modo Edição: palavras erradas ficam sublinhadas enquanto você digita, inclusive sem internet. Clique com o botão direito (ou use `Ctrl + .`) para ver sugestões, trocar a palavra com um clique, ignorar ou adicioná-la ao seu dicionário pessoal.

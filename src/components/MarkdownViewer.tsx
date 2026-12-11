@@ -346,6 +346,7 @@ const MemoizedMarkdownContent = memo(
                   'folix-callout my-5 rounded-xl border px-4 py-3.5',
                   cfg.containerClass
                 )}
+                data-callout={alert.type.toLowerCase()}
                 {...sourceProps}
               >
                 <div

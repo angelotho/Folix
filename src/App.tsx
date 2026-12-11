@@ -88,6 +88,21 @@ function buildSuggestedFileName(tab: DocumentTab): string {
   return `${title || UNTITLED_BASE_NAME}.md`;
 }
 
+/**
+ * Copia o HTML já renderizado do documento (Markdown sanitizado, código
+ * realçado, KaTeX) sem os elementos de interface, para a exportação em PDF.
+ */
+function collectPrintableHtml(article: HTMLElement | null): string | null {
+  if (!article) return null;
+  const clone = article.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll('.no-print, button').forEach((el) => el.remove());
+  clone
+    .querySelectorAll('mark.folix-search-hit, mark.folix-search-hit-active')
+    .forEach((mark) => mark.replaceWith(...Array.from(mark.childNodes)));
+  const html = clone.innerHTML.trim();
+  return html.length > 0 ? html : null;
+}
+
 export default function App() {
   const [settings, setSettings] = useState<ReaderSettings>(() =>
     loadReaderSettings()
@@ -1101,9 +1116,19 @@ export default function App() {
         activeTab.content,
         activeTab.fileName
       );
+      const html = collectPrintableHtml(articleRef.current);
+      if (!html) {
+        pushToast({
+          type: 'error',
+          title: 'Nada para exportar',
+          description: 'O documento está vazio ou ainda não foi renderizado.',
+        });
+        return;
+      }
       const res = await window.folixAPI.exportPdf({
         defaultFileName: activeTab.fileName,
         documentTitle,
+        html,
       });
 
       if (res.cancelled) return;
@@ -1134,6 +1159,15 @@ export default function App() {
     const hasUnsavedEdits = activeTab.content !== activeTab.savedContent;
     try {
       await prepareRenderedPrintView();
+      const html = collectPrintableHtml(articleRef.current);
+      if (!html) {
+        pushToast({
+          type: 'error',
+          title: 'Nada para imprimir',
+          description: 'O documento está vazio ou ainda não foi renderizado.',
+        });
+        return;
+      }
       if (hasUnsavedEdits) {
         pushToast(
           {
@@ -1145,7 +1179,7 @@ export default function App() {
           3200
         );
       }
-      const res = await window.folixAPI.printDocument();
+      const res = await window.folixAPI.printDocument({ html });
       if (!res.ok && res.error) {
         pushToast({
           type: 'error',

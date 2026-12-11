@@ -22,6 +22,20 @@ Antes de começar uma tarefa, verifique se alguma skill abaixo se aplica. Se sim
 | **pick-ui-library**             | `.claude/skills/pick-ui-library/SKILL.md`             | Antes de construir componente complexo (combobox, modal, toast, menu, popover): escolher biblioteca consolidada em vez de fazer na mão. Considere o peso no bundle e o funcionamento offline. |
 | **ui-ux-pro-max**               | `.claude/skills/ui-ux-pro-max/SKILL.md`               | Consultar base local de design (estilos, paletas por tipo de produto, pares de fontes, 130 regras de UX, regras por stack React/Tailwind) ao desenhar, construir ou revisar telas. Requer Python 3 (`scripts/search.py`). |
 | **impeccable**                  | `.claude/skills/impeccable/SKILL.md`                  | Projetar, redesenhar, criticar, auditar, polir ou animar frontend e design system (app UI, componentes, `DESIGN.md`). Subcomandos: `shape`, `audit`, `critique`, `polish`, `animate`, `typeset`, `colorize`, `layout`, `harden` etc. O launcher (`scripts/impeccable`) baixa um binário verificado por checksum na primeira execução. |
+| **react-bits**                  | `.claude/skills/react-bits/SKILL.md`                  | Adicionar componente animado do React Bits (reactbits.dev): efeito de texto, animação, efeito de cursor/hover ou fundo WebGL/canvas. Busca o código atual no registro (`scripts/rb-add.mjs`), nunca de memória, e informa as dependências a instalar. O registro só é consultado ao adicionar o componente; o app continua 100% offline. |
+| **transitions-dev** | `.claude/skills/transitions-dev/SKILL.md` | Adicionar transição pronta em CSS puro (transitions.dev): dropdown, modal, painel, abas, tooltip, toast, accordion, toggle, skeleton, troca de ícone/texto, contador. Cada transição usa classes `t-*`, variáveis de motion e proteção `prefers-reduced-motion`. Sem dependências. |
+| **transitions-polish** | `.claude/skills/transitions-polish/SKILL.md` | Refinar animações existentes pela escala de tokens do transitions.dev (duração, distância, escala, blur, easing): abrir/fechar, hover, stagger, delays. Comandos `transitions review` / `transitions polish`. |
+| **transitions-ui-generation** | `.claude/skills/transitions-ui-generation/SKILL.md` | Efeito de "IA gerando a interface": wireframe pontilhado → UI real, texto/imagem sendo gerados, varredura e análise de tela. Runtime JS/CSS sem dependências. |
+| **gsap-core** | `.claude/skills/gsap-core/SKILL.md` | API principal do GSAP: `gsap.to()` / `from()` / `fromTo()`, easing, duração, stagger, defaults e `gsap.matchMedia()` (responsivo e `prefers-reduced-motion`). |
+| **gsap-timeline** | `.claude/skills/gsap-timeline/SKILL.md` | Sequenciar animações com `gsap.timeline()`: parâmetro de posição, labels, aninhamento e controle de reprodução. |
+| **gsap-scrolltrigger** | `.claude/skills/gsap-scrolltrigger/SKILL.md` | Animações ligadas à rolagem com ScrollTrigger: pin, scrub, parallax, gatilhos, refresh e limpeza. |
+| **gsap-plugins** | `.claude/skills/gsap-plugins/SKILL.md` | Plugins do GSAP e seu registro: ScrollToPlugin, ScrollSmoother, Flip, Draggable, Inertia, Observer, SplitText, ScrambleText, SVG, CustomEase, GSDevTools etc. |
+| **gsap-utils** | `.claude/skills/gsap-utils/SKILL.md` | Funções de `gsap.utils`: `clamp`, `mapRange`, `normalize`, `interpolate`, `random`, `snap`, `toArray`, `wrap`, `pipe`. |
+| **gsap-react** | `.claude/skills/gsap-react/SKILL.md` | GSAP em React: hook `useGSAP`, refs, `gsap.context()`, escopo de seletores e limpeza ao desmontar (inclui SSR). |
+| **gsap-performance** | `.claude/skills/gsap-performance/SKILL.md` | Desempenho de animações GSAP: `transform`/`opacity` em vez de propriedades de layout, `will-change`, agrupamento, evitar travamentos. |
+| **gsap-frameworks** | `.claude/skills/gsap-frameworks/SKILL.md` | GSAP em Vue, Nuxt, Svelte e outros frameworks fora do React: ciclo de vida, escopo de seletores e limpeza ao desmontar. |
+
+**Skills GSAP (`gsap-*`):** valem só se o projeto adotar o GSAP. Hoje a animação é feita com CSS e View Transitions API. Não instalar o pacote `gsap` nem trocar a forma de animar sem aprovação do usuário, mesmo que as skills recomendem o GSAP por padrão.
 
 ### Combinações comuns
 
@@ -32,6 +46,8 @@ Antes de começar uma tarefa, verifique se alguma skill abaixo se aplica. Se sim
 - Crítica de design ou auditoria visual mais profunda → `impeccable` (`critique` / `audit`), depois `impeccable polish` para o acabamento
 - Escolher paleta/fontes/estilo ou checar regras de UX → `ui-ux-pro-max` (consulta), combinado com `design-consultation` ou `frontend-design`
 - Funcionalidade grande → `product-owner` primeiro (especificar), implementar só após aprovação do usuário
+- Efeito animado pontual (texto, fundo, cursor) → `react-bits` + `make-interfaces-feel-better`
+- Animação com GSAP (só se o projeto adotar o GSAP) → `gsap-react` + `gsap-core` (+ `gsap-timeline` / `gsap-scrolltrigger` / `gsap-plugins` conforme o caso) + `gsap-performance` + `make-interfaces-feel-better`
 
 ## MCPs do projeto
 
@@ -88,7 +104,7 @@ Toda funcionalidade que precise de Node/Electron segue o mesmo caminho: handler 
 - Fontes (**Inter**, **Merriweather**, **JetBrains Mono**) são embarcadas via `@fontsource`. O app é offline: **nunca** carregue fontes, scripts, estilos ou imagens de CDN/URL remota.
 - Ícones: `lucide-react`. Classes condicionais: `clsx` + `tailwind-merge`.
 - A troca de tema usa View Transitions API ([src/utils/themeTransition.ts](src/utils/themeTransition.ts)) e não deve reprocessar o Markdown nem remontar componentes. Respeite `prefers-reduced-motion` em toda animação.
-- O PDF/impressão usa tema claro próprio em `@media print`. Ao alterar a tipografia do documento, confira também a saída impressa.
+- PDF e impressão não usam a janela do app: o HTML renderizado do documento é montado numa janela oculta com a página isolada `pdf.html` + [src/pdf/pdf.css](src/pdf/pdf.css) (papel sempre branco, sem tema nem Tailwind) e então vai para `printToPDF` ou para o diálogo de impressão. Ao criar um novo elemento no viewer (bloco, aviso, componente), estilize-o também em `pdf.css`.
 
 ## Idioma
 

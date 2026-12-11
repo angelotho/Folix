@@ -1,0 +1,586 @@
+/* ============================================================================
+   Folix — folha de estilo da exportação PDF
+   Página isolada (pdf.html): não herda temas, Tailwind nem o layout do app.
+   Papel sempre 100% branco, tipografia de relatório, sem fundos coloridos.
+   ============================================================================ */
+
+:root {
+  --pdf-ink: #18181b;
+  --pdf-ink-secondary: #3f3f46;
+  --pdf-ink-muted: #71717a;
+  --pdf-rule: #e4e4e7;
+  --pdf-rule-strong: #a1a1aa;
+  --pdf-accent: #3730a3;
+  --pdf-chip: #f4f4f5;
+
+  --hljs-fg: #24292f;
+  --hljs-comment: #6e7781;
+  --hljs-keyword: #4338ca;
+  --hljs-string: #0a6c4e;
+  --hljs-number: #b45309;
+  --hljs-title: #6d28d9;
+  --hljs-attr: #0369a1;
+  --hljs-built-in: #c2410c;
+  --hljs-deletion-fg: #cf222e;
+  --hljs-addition-fg: #116329;
+
+  color-scheme: light;
+}
+
+/* Margens da impressão (diálogo do Windows). Na exportação PDF o processo
+   principal define as mesmas margens explicitamente. O tamanho do papel não é
+   fixado aqui: na impressão vale o papel escolhido na impressora. */
+@page {
+  margin: 22mm 20mm;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #ffffff;
+  color: var(--pdf-ink);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-feature-settings: 'cv11', 'ss01', 'kern';
+}
+
+/* ----------------------------------------------------------------------------
+   Documento
+   ---------------------------------------------------------------------------- */
+
+.folix-pdf-doc {
+  font-size: 10.5pt;
+  line-height: 1.62;
+  color: var(--pdf-ink);
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  hyphens: manual;
+  orphans: 3;
+  widows: 3;
+}
+
+.folix-pdf-doc > *:first-child {
+  margin-top: 0 !important;
+}
+
+.folix-pdf-doc > *:last-child {
+  margin-bottom: 0 !important;
+}
+
+/* Elementos de interface que podem vir junto do HTML renderizado */
+.folix-pdf-doc .no-print,
+.folix-pdf-doc .sr-only,
+.folix-pdf-doc button {
+  display: none !important;
+}
+
+/* ----------------------------------------------------------------------------
+   Títulos
+   ---------------------------------------------------------------------------- */
+
+.folix-pdf-doc h1,
+.folix-pdf-doc h2,
+.folix-pdf-doc h3,
+.folix-pdf-doc h4,
+.folix-pdf-doc h5,
+.folix-pdf-doc h6 {
+  color: var(--pdf-ink);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  break-after: avoid;
+  page-break-after: avoid;
+  break-inside: avoid;
+}
+
+.folix-pdf-doc h1 {
+  font-size: 22pt;
+  letter-spacing: -0.025em;
+  margin: 26pt 0 12pt;
+  padding-bottom: 8pt;
+  border-bottom: 1.25pt solid var(--pdf-ink);
+}
+
+.folix-pdf-doc h2 {
+  font-size: 15pt;
+  margin: 22pt 0 8pt;
+  padding-bottom: 4pt;
+  border-bottom: 0.75pt solid var(--pdf-rule);
+}
+
+.folix-pdf-doc h3 {
+  font-size: 12.5pt;
+  font-weight: 650;
+  margin: 18pt 0 6pt;
+}
+
+.folix-pdf-doc h4 {
+  font-size: 11pt;
+  font-weight: 600;
+  margin: 14pt 0 5pt;
+}
+
+.folix-pdf-doc h5 {
+  font-size: 10.5pt;
+  font-weight: 600;
+  margin: 12pt 0 4pt;
+  color: var(--pdf-ink-secondary);
+}
+
+.folix-pdf-doc h6 {
+  font-size: 9pt;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 12pt 0 4pt;
+  color: var(--pdf-ink-muted);
+}
+
+/* ----------------------------------------------------------------------------
+   Texto
+   ---------------------------------------------------------------------------- */
+
+.folix-pdf-doc p {
+  margin: 0 0 8pt;
+}
+
+.folix-pdf-doc strong,
+.folix-pdf-doc b {
+  font-weight: 650;
+  color: var(--pdf-ink);
+}
+
+.folix-pdf-doc em,
+.folix-pdf-doc i {
+  font-style: italic;
+}
+
+.folix-pdf-doc del {
+  color: var(--pdf-ink-muted);
+}
+
+.folix-pdf-doc a {
+  color: var(--pdf-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 0.5pt;
+  text-underline-offset: 2pt;
+  text-decoration-color: rgba(55, 48, 163, 0.4);
+}
+
+.folix-pdf-doc sup,
+.folix-pdf-doc sub {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
+.folix-pdf-doc hr {
+  border: 0;
+  border-top: 0.75pt solid var(--pdf-rule);
+  margin: 18pt 0;
+}
+
+/* ----------------------------------------------------------------------------
+   Listas e tarefas
+   ---------------------------------------------------------------------------- */
+
+.folix-pdf-doc ul,
+.folix-pdf-doc ol {
+  margin: 4pt 0 10pt;
+  padding-left: 18pt;
+}
+
+.folix-pdf-doc ul {
+  list-style-type: disc;
+}
+
+.folix-pdf-doc ul ul {
+  list-style-type: circle;
+}
+
+.folix-pdf-doc ul ul ul {
+  list-style-type: square;
+}
+
+.folix-pdf-doc ol {
+  list-style-type: decimal;
+}
+
+.folix-pdf-doc li {
+  margin: 2.5pt 0;
+  padding-left: 2pt;
+}
+
+.folix-pdf-doc li::marker {
+  color: var(--pdf-ink-muted);
+}
+
+.folix-pdf-doc li > p {
+  margin-bottom: 4pt;
+}
+
+.folix-pdf-doc ul.contains-task-list {
+  list-style: none;
+  padding-left: 2pt;
+}
+
+.folix-pdf-doc li.task-list-item {
+  position: relative;
+  list-style: none;
+  padding-left: 17pt;
+}
+
+.folix-pdf-doc li.task-list-item input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: absolute;
+  left: 0;
+  top: 0.3em;
+  width: 10pt;
+  height: 10pt;
+  margin: 0;
+  border: 1pt solid var(--pdf-rule-strong);
+  border-radius: 2.5pt;
+  background: #ffffff;
+}
+
+.folix-pdf-doc li.task-list-item input[type='checkbox']:checked {
+  background: var(--pdf-accent);
+  border-color: var(--pdf-accent);
+}
+
+.folix-pdf-doc li.task-list-item input[type='checkbox']:checked::after {
+  content: '';
+  position: absolute;
+  left: 3pt;
+  top: 1pt;
+  width: 2.6pt;
+  height: 5.2pt;
+  border: solid #ffffff;
+  border-width: 0 1.4pt 1.4pt 0;
+  transform: rotate(45deg);
+}
+
+/* ----------------------------------------------------------------------------
+   Citações e avisos (GitHub alerts) — sem fundo, só fio lateral
+   ---------------------------------------------------------------------------- */
+
+.folix-pdf-doc blockquote {
+  margin: 12pt 0;
+  padding: 2pt 0 2pt 12pt;
+  border-left: 2pt solid var(--pdf-rule-strong);
+  color: var(--pdf-ink-secondary);
+  break-inside: avoid;
+}
+
+.folix-pdf-doc blockquote > p:last-child {
+  margin-bottom: 0;
+}
+
+.folix-pdf-doc .folix-callout {
+  --callout: #4f46e5;
+  margin: 12pt 0;
+  padding: 7pt 0 7pt 12pt;
+  border-left: 2.5pt solid var(--callout);
+  break-inside: avoid;
+}
+
+.folix-pdf-doc .folix-callout[data-callout='tip'] {
+  --callout: #059669;
+}
+
+.folix-pdf-doc .folix-callout[data-callout='important'] {
+  --callout: #7c3aed;
+}
+
+.folix-pdf-doc .folix-callout[data-callout='warning'] {
+  --callout: #d97706;
+}
+
+.folix-pdf-doc .folix-callout[data-callout='caution'] {
+  --callout: #dc2626;
+}
+
+.folix-pdf-doc .folix-callout > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 5pt;
+  margin-bottom: 3pt;
+  font-size: 8.5pt;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--callout);
+}
+
+.folix-pdf-doc .folix-callout > div:first-child svg {
+  width: 10pt;
+  height: 10pt;
+  flex-shrink: 0;
+}
+
+.folix-pdf-doc .folix-callout > div:last-child {
+  color: var(--pdf-ink-secondary);
+}
+
+.folix-pdf-doc .folix-callout > div:last-child > p:last-child {
+  margin-bottom: 0;
+}
+
+/* ----------------------------------------------------------------------------
+   Código
+   ---------------------------------------------------------------------------- */
+
+.folix-pdf-doc :not(pre) > code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.86em;
+  padding: 0.1em 0.35em;
+  border-radius: 3pt;
+  background: var(--pdf-chip);
+  color: var(--pdf-ink);
+}
+
+.folix-pdf-doc kbd {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.8em;
+  padding: 0.05em 0.4em;
+  border: 0.75pt solid var(--pdf-rule-strong);
+  border-radius: 3pt;
+  background: #ffffff;
+}
+
+.folix-pdf-doc .folix-code-container {
+  margin: 12pt 0;
+  border: 0.75pt solid var(--pdf-rule);
+  border-radius: 5pt;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+/* Cabeçalho do bloco: só o nome da linguagem */
+.folix-pdf-doc .folix-code-container > div:first-child {
+  padding: 4pt 10pt;
+  border-bottom: 0.75pt solid var(--pdf-rule);
+  font-size: 7pt;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pdf-ink-muted);
+}
+
+.folix-pdf-doc .folix-code-container > div:first-child svg {
+  display: none;
+}
+
+.folix-pdf-doc pre {
+  margin: 0;
+  padding: 8pt 10pt;
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 8.4pt;
+  line-height: 1.55;
+  color: var(--hljs-fg);
+  /* No papel não há rolagem horizontal: linhas longas quebram */
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: visible;
+  tab-size: 2;
+}
+
+.folix-pdf-doc pre code {
+  font: inherit;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  color: inherit;
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--hljs-comment);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-subst {
+  color: var(--hljs-keyword);
+}
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag .hljs-attr {
+  color: var(--hljs-number);
+}
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp {
+  color: var(--hljs-string);
+}
+.hljs-title,
+.hljs-section,
+.hljs-selector-id {
+  color: var(--hljs-title);
+}
+.hljs-type,
+.hljs-class .hljs-title,
+.hljs-attribute,
+.hljs-name {
+  color: var(--hljs-attr);
+}
+.hljs-built_in,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-meta {
+  color: var(--hljs-built-in);
+}
+.hljs-deletion {
+  color: var(--hljs-deletion-fg);
+}
+.hljs-addition {
+  color: var(--hljs-addition-fg);
+}
+
+/* ----------------------------------------------------------------------------
+   Tabelas — estilo "booktabs": fios horizontais, sem preenchimento
+   ---------------------------------------------------------------------------- */
+
+.folix-pdf-doc .folix-table-wrap {
+  margin: 12pt 0;
+  width: 100%;
+}
+
+.folix-pdf-doc table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9pt;
+  line-height: 1.45;
+  text-align: left;
+  border-top: 1.25pt solid var(--pdf-ink);
+  border-bottom: 1.25pt solid var(--pdf-ink);
+}
+
+.folix-pdf-doc thead {
+  display: table-header-group;
+}
+
+.folix-pdf-doc th {
+  font-weight: 650;
+  color: var(--pdf-ink);
+  padding: 5pt 8pt;
+  border-bottom: 0.75pt solid var(--pdf-ink);
+  vertical-align: bottom;
+}
+
+.folix-pdf-doc td {
+  padding: 4.5pt 8pt;
+  color: var(--pdf-ink-secondary);
+  border-top: 0.5pt solid var(--pdf-rule);
+  vertical-align: top;
+}
+
+.folix-pdf-doc tbody tr:first-child td {
+  border-top: 0;
+}
+
+.folix-pdf-doc th:first-child,
+.folix-pdf-doc td:first-child {
+  padding-left: 2pt;
+}
+
+.folix-pdf-doc th:last-child,
+.folix-pdf-doc td:last-child {
+  padding-right: 2pt;
+}
+
+.folix-pdf-doc tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* ----------------------------------------------------------------------------
+   Imagens e fórmulas
+   ---------------------------------------------------------------------------- */
+
+.folix-pdf-doc img {
+  display: block;
+  max-width: 100%;
+  max-height: 230mm;
+  height: auto;
+  margin: 12pt auto;
+  break-inside: avoid;
+}
+
+.folix-pdf-doc .katex {
+  font-size: 1.08em;
+}
+
+.folix-pdf-doc .folix-math-block,
+.folix-pdf-doc .katex-display {
+  overflow: visible;
+  break-inside: avoid;
+}
+
+.folix-pdf-doc .folix-math-block {
+  margin: 10pt 0;
+}
+
+.folix-pdf-doc .folix-math-block .katex-display {
+  margin: 0;
+}
+
+.folix-pdf-doc .katex-error {
+  color: var(--pdf-ink-muted) !important;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.86em;
+}
+
+/* Imagem que não carregou: aviso discreto */
+.folix-pdf-doc span:has(> svg + span) {
+  display: flex;
+  align-items: center;
+  gap: 8pt;
+  margin: 10pt 0;
+  padding: 8pt 10pt;
+  border: 0.75pt dashed var(--pdf-rule-strong);
+  border-radius: 4pt;
+  font-size: 8.5pt;
+  color: var(--pdf-ink-muted);
+}
+
+/* ----------------------------------------------------------------------------
+   Notas de rodapé (GFM)
+   ---------------------------------------------------------------------------- */
+
+.folix-pdf-doc section.footnotes {
+  margin-top: 24pt;
+  padding-top: 8pt;
+  border-top: 0.75pt solid var(--pdf-rule);
+  font-size: 8.5pt;
+  color: var(--pdf-ink-secondary);
+}
+
+.folix-pdf-doc section.footnotes ol {
+  padding-left: 14pt;
+}
+
+.folix-pdf-doc .data-footnote-backref,
+.folix-pdf-doc a[data-footnote-backref] {
+  display: none;
+}
+
+/* Realce de busca nunca vai para o papel */
+.folix-pdf-doc mark {
+  background: transparent;
+  color: inherit;
+}

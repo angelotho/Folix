@@ -116,10 +116,11 @@ const folixAPI = {
   exportPdf: (options: {
     defaultFileName: string;
     documentTitle: string;
+    html: string;
   }): Promise<{ ok: boolean; filePath?: string; cancelled?: boolean; error?: string }> =>
     ipcRenderer.invoke('file:export-pdf', options),
-  printDocument: (): Promise<{ ok: boolean; error?: string }> =>
-    ipcRenderer.invoke('file:print'),
+  printDocument: (options: { html: string }): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('file:print', options),
 
   // OS integration
   openExternal: (url: string): Promise<{ ok: boolean; error?: string }> =>
