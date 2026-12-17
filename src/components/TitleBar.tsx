@@ -7,6 +7,7 @@ import {
   Moon,
   Plus,
   Settings,
+  Sparkles,
   Square,
   Sun,
   X,
@@ -27,6 +28,7 @@ interface TitleBarProps {
   onNewDocument: () => void;
   onQuickToggleTheme: () => void;
   onOpenSettings: () => void;
+  onOpenReleaseNotes: () => void;
   onMinimize: () => void;
   onToggleMaximize: () => void;
   onCloseWindow: () => void;
@@ -44,6 +46,7 @@ export function TitleBar({
   onNewDocument,
   onQuickToggleTheme,
   onOpenSettings,
+  onOpenReleaseNotes,
   onMinimize,
   onToggleMaximize,
   onCloseWindow,
@@ -195,6 +198,15 @@ export function TitleBar({
       {/* Right: Quick Theme, Settings & Native Windows 11 Caption Controls */}
       <div className="folix-no-drag flex h-full shrink-0 items-center">
         <div className="mr-1 flex items-center gap-0.5 pr-1.5 border-r border-folix-border">
+          <button
+            type="button"
+            onClick={onOpenReleaseNotes}
+            className="flex h-[28px] w-[28px] items-center justify-center rounded-lg text-folix-text-muted transition-[background-color,color,transform] duration-150 hover:bg-[var(--folix-surface-hover)] hover:text-folix-text active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--folix-accent-ring)]"
+            aria-label="Ver novidades e histórico de versões"
+            title="Novidades e histórico de versões"
+          >
+            <Sparkles size={13.5} />
+          </button>
           <button
             type="button"
             onClick={onQuickToggleTheme}

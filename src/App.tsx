@@ -53,6 +53,14 @@ import {
 import { SplashScreen } from './components/SplashScreen';
 import { ToastContainer } from './components/ToastContainer';
 import { UpdateNotice } from './components/UpdateNotice';
+import {
+  ReleaseNotesModal,
+  type ReleaseNotesView,
+} from './components/ReleaseNotesModal';
+import {
+  markCurrentVersionSeen,
+  shouldShowWhatsNew,
+} from './utils/releaseNotes';
 
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -129,6 +137,10 @@ export default function App() {
     useState<PendingConfirmAction | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // Decidido no primeiro render, antes de qualquer efeito gravar configurações
+  const [pendingWhatsNew] = useState(shouldShowWhatsNew);
+  const [releaseNotesView, setReleaseNotesView] =
+    useState<ReleaseNotesView | null>(null);
   const [isImmersive, setIsImmersive] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<{
@@ -992,6 +1004,15 @@ export default function App() {
     });
   }, []);
 
+  // Novidades da versão: abre uma única vez, logo depois do splash
+  useEffect(() => {
+    if (showSplash || !pendingWhatsNew) return;
+    setReleaseNotesView('whats-new');
+    markCurrentVersionSeen();
+  }, [showSplash, pendingWhatsNew]);
+
+  const closeReleaseNotes = useCallback(() => setReleaseNotesView(null), []);
+
   // Verifica uma vez, depois da abertura, se a opção estiver ligada
   useEffect(() => {
     if (showSplash || !settings.checkUpdates) return;
@@ -1420,6 +1441,7 @@ export default function App() {
         isImmersive &&
         !isSearchOpen &&
         !isSettingsOpen &&
+        !releaseNotesView &&
         !lightboxImage &&
         !pendingConfirm
       ) {
@@ -1439,6 +1461,7 @@ export default function App() {
     isImmersive,
     isSearchOpen,
     isSettingsOpen,
+    releaseNotesView,
     lightboxImage,
     pendingConfirm,
     handleOpenFilesDialog,
@@ -1530,6 +1553,7 @@ export default function App() {
             })
           }
           onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenReleaseNotes={() => setReleaseNotesView('history')}
           onMinimize={() => window.folixAPI.minimizeWindow()}
           onToggleMaximize={() => window.folixAPI.toggleMaximizeWindow()}
           onCloseWindow={requestCloseApp}
@@ -1716,6 +1740,13 @@ export default function App() {
         systemTheme={systemTheme}
         onUpdate={updateSettings}
         onClose={() => setIsSettingsOpen(false)}
+      />
+
+      {/* Novidades da versão / histórico de versões */}
+      <ReleaseNotesModal
+        view={releaseNotesView}
+        onChangeView={setReleaseNotesView}
+        onClose={closeReleaseNotes}
       />
 
       {/* Unsaved Changes & File Conflict Confirmation Modal */}
